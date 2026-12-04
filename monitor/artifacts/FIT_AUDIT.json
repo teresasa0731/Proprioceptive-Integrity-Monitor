@@ -1,0 +1,23 @@
+{
+  "method": "ours_ver3.1",
+  "stage": "frozen",
+  "fit_cohort": "Normal-Train only",
+  "episodes": 300,
+  "calibration_read": false,
+  "hard_phase_used": false,
+  "p5_touchdown_reset": true,
+  "half_life_s": 0.25,
+  "probability_semantics": "native conditional residual, then posterior responsibility once",
+  "tail_counts": {
+    "P1": 719400,
+    "P2": 717600,
+    "P3": 720000,
+    "P4": 720000,
+    "P5": 718531,
+    "P6": 621827
+  },
+  "minimum_positive_effective_n": 27.208387303378846,
+  "p5_positive_controls": {"tau_knee": "6/6", "q_ankle": "0/6"},
+  "calibration_threshold": 10.044581940145083,
+  "calibration_events": 10
+}

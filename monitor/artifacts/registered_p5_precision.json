@@ -1,0 +1,14 @@
+{
+  "schema": "ours-ver3.1-registered-p5-precision-v1",
+  "source": {
+    "description": "P5 phase-specific precision matrices registered by ver3 and inherited unchanged by ver3.1",
+    "historical_path": "archive/ours_history/ours_ver3_asrun/artifacts/soft_model.pkl",
+    "historical_sha256": "dd848d5d7d2c85717ba5628d0c3b9e3d8e0ff712ce54d22f89472e00716fcf21"
+  },
+  "precision": {
+    "0": [[1036.2090430782016, 0.0], [0.0, 5.155268871035829]],
+    "1": [[1.0, 0.0], [0.0, 1.0]],
+    "2": [[5.122691967742508, 0.0], [0.0, 1029.6610855162442]],
+    "3": [[1.0, 0.0], [0.0, 1.0]]
+  }
+}

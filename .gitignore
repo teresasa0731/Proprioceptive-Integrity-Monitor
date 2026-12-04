@@ -1,0 +1,20 @@
+# outputs and data (never in Git)
+results/
+work/
+data/
+my_models/
+*.npz
+!monitor/artifacts/*.npz
+*.csv
+*.log
+*.mp4
+*.gif
+*.zip
+
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+.vscode/
+.idea/
+~$*

@@ -1,0 +1,15 @@
+{
+  "method": "ours_ver3.1",
+  "fit": "Normal-Train only",
+  "calibration": "Normal-Calibration only",
+  "operating_points": {
+    "primary": {
+      "threshold": 10.044581940145083,
+      "events": 10,
+      "hours": 3.999666666673618,
+      "far_per_hour": 2.500208350691546,
+      "budget": 3.0
+    }
+  },
+  "event_rule": "max-T -> 5/5 persistence -> 1 s refractory"
+}

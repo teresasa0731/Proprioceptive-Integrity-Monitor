@@ -1,0 +1,12 @@
+# TODO before publishing: pin versions to the environment used for the thesis.
+name: gait-monitor
+channels: [conda-forge]
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+      - mujoco==3.2.3
+      - numpy>=2.0
+      - scipy
+      - pyyaml
+      - matplotlib   # optional, for scripts/online_contact.py --plot

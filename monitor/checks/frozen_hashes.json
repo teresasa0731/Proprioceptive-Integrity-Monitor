@@ -1,0 +1,21 @@
+{
+  "schema": 2,
+  "version": "ours_ver3.1",
+  "frozen_files": {
+    "artifacts/FIT_AUDIT.json": "95f61446dd01f319965a778fd2dede5d0e448df2c87bff9e177309eeffd1b98f",
+    "artifacts/contact_model.npz": "5e939b7c5ae79160648eee9b3003cf9be915dfc6e735fe34ed6ea210c54eabfb",
+    "artifacts/physical_model.pkl": "6065abbe2b4a492c2a99fea41b7f3271646227d290508175c4e60bb050b85120",
+    "artifacts/registered_p5_precision.json": "ea0ed089256861c0133475dbdef76d6e4f4b6f234f0dbdece0cffa1c52af0987",
+    "artifacts/soft_model.pkl": "2b20ed16774108dff8c06cff1d1730663c00c3392221d9164051443943e1016a",
+    "artifacts/tail_model.pkl": "e70ccb99839a8a06840ac77fc4871f1a7923d90918583a335d8662e112aade28",
+    "artifacts/thresholds.json": "31b854d0458e806bf045e2e8489ebf5f2115497bb983979cc690ec5ebb187335"
+  },
+  "threshold": 10.044581940145083,
+  "calibration_events": 10,
+  "equivalence_seeds": [4200, 4201, 4202],
+  "p6_reference_hashes": {
+    "4200": {"values": "589568062b96a68d6ee71ad8eb13624f14e6df9103780c8a079ddbc0b0200406", "valid": "9c65e67921fd9083bce6b04fd5c28dac57b8f1ed5a8e1508c285a9e0d4d8408b"},
+    "4201": {"values": "21e5ecf7d4577d99fc2fb9075cb6908bbae993ceedf78000cf927881d1b442c1", "valid": "21fa69fbdbce6b3638f6806663f57f7b3c79cfece51714411d775fbb9d960286"},
+    "4202": {"values": "cb6e2ae19c169dc1e2b158357073390e18a0c538f0148fb8503f0566084296b4", "valid": "e5162426f3ed7c3d98d009daa9150572e596db682c4f449e14e4dfbb5a741cb3"}
+  }
+}
