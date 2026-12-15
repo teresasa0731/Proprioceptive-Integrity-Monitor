@@ -1,0 +1,32 @@
+nominal_xml_path: "{LEGGED_GYM_ROOT_DIR}/resources/robots/g1_description/scene.xml"
+foot_body_names: ["left_ankle_roll_link", "right_ankle_roll_link"]
+foot_contact_geom_names:
+  - ["left_heel_pos_y", "left_heel_neg_y", "left_toe_pos_y", "left_toe_neg_y"]
+  - ["right_heel_pos_y", "right_heel_neg_y", "right_toe_pos_y", "right_toe_neg_y"]
+imu_site_name: "imu_in_pelvis"
+leg_joint_names:
+  - ["left_hip_pitch_joint", "left_hip_roll_joint", "left_hip_yaw_joint",
+     "left_knee_joint", "left_ankle_pitch_joint", "left_ankle_roll_joint"]
+  - ["right_hip_pitch_joint", "right_hip_roll_joint", "right_hip_yaw_joint",
+     "right_knee_joint", "right_ankle_pitch_joint", "right_ankle_roll_joint"]
+# 200 Hz IMU period (5 ms) + configured CAN delay (2 ms) + 1 ms margin.
+imu_max_age_ms: 8.0
+# Preserve the contact combination and t0 across brief phase/gate dropouts.
+max_invalid_hold_samples: 2
+time_alignment: current
+mode: position
+double_support_exclude_ms: 20.0
+slip_thresholds_mps: [0.02, 0.05]
+observed_double_support:
+  height_on_m: 0.005
+  height_off_m: 0.0075
+  tau_on_nm: 5.0
+  tau_off_nm: 3.0
+  min_dwell_ms: 5.0
+thresholds:
+  e2p_dist: 0.0056976019
+  e2p_vec: 0.0162304933
+  e2_z: 0.0071299847
+alarm:
+  count: 5
+  window: 5

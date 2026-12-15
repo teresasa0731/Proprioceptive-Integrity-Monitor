@@ -183,6 +183,7 @@ def main() -> None:
             "fields_touched": fields,
         }
 
+    output = args.output or (Path.cwd() / f"{args.input.stem}.replay.summary.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))

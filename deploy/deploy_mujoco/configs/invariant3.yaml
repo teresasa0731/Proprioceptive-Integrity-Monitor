@@ -1,0 +1,16 @@
+nominal_xml_path: "{LEGGED_GYM_ROOT_DIR}/resources/robots/g1_description/scene.xml"
+imu_site_name: "imu_in_pelvis"
+leg_joint_names:
+  - ["left_hip_pitch_joint", "left_hip_roll_joint", "left_hip_yaw_joint",
+     "left_knee_joint", "left_ankle_pitch_joint", "left_ankle_roll_joint"]
+  - ["right_hip_pitch_joint", "right_hip_roll_joint", "right_hip_yaw_joint",
+     "right_knee_joint", "right_ankle_pitch_joint", "right_ankle_roll_joint"]
+qacc_cutoff_hz: 30.0
+gyro_acc_cutoff_hz: 30.0
+exclude_after_stance_ms: 20.0
+thresholds:
+  r3_left: 5.0843554237
+  r3_right: 5.4266125218
+alarm:
+  count: 5
+  window: 5

@@ -1,0 +1,12 @@
+window_ms: 200
+common_score_threshold: 0.8
+rules:
+  - {name: common_imu, if: "inv1_common OR ((e2p_vec OR e2_z) AND NOT e2p_dist)", channel: imu}
+  - {name: left_leg_only, if: "(e1_left OR r3_left) AND NOT (e1_right OR r3_right)", channel: left_leg}
+  - {name: right_leg_only, if: "(e1_right OR r3_right) AND NOT (e1_left OR r3_left)", channel: right_leg}
+  - {name: bilateral_tiebreak, if: "e2p_dist AND leg evidence differs", channel: stronger_leg}
+  - {name: fallback, if: "no unique signature", channel: unknown}
+joint_groups:
+  pitch: [0, 3, 4]
+  roll: [1, 5]
+  yaw: [2]

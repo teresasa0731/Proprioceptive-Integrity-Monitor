@@ -1,0 +1,16 @@
+nominal_xml_path: "{LEGGED_GYM_ROOT_DIR}/resources/robots/g1_description/scene.xml"
+imu_site_name: "imu_in_pelvis"
+foot_body_names: ["left_ankle_roll_link", "right_ankle_roll_link"]
+# Virtual sole-center site in each ankle-roll body frame.
+foot_site_pos: [0.035, 0.0, -0.03]
+leg_joint_names:
+  - ["left_hip_pitch_joint", "left_hip_roll_joint", "left_hip_yaw_joint",
+     "left_knee_joint", "left_ankle_pitch_joint", "left_ankle_roll_joint"]
+  - ["right_hip_pitch_joint", "right_hip_roll_joint", "right_hip_yaw_joint",
+     "right_knee_joint", "right_ankle_pitch_joint", "right_ankle_roll_joint"]
+qacc_cutoff_hz: 30.0
+gyro_acc_cutoff_hz: 30.0
+thresholds: {}
+alarm:
+  count: 5
+  window: 5

@@ -1,0 +1,31 @@
+nominal_xml_path: "{LEGGED_GYM_ROOT_DIR}/resources/robots/g1_description/scene.xml"
+floor_geom_name: "floor"
+foot_body_names: ["left_ankle_roll_link", "right_ankle_roll_link"]
+foot_contact_geom_names:
+  - ["left_heel_pos_y", "left_heel_neg_y", "left_toe_pos_y", "left_toe_neg_y"]
+  - ["right_heel_pos_y", "right_heel_neg_y", "right_toe_pos_y", "right_toe_neg_y"]
+imu_site_name: "imu_in_pelvis"
+leg_joint_names:
+  - ["left_hip_pitch_joint", "left_hip_roll_joint", "left_hip_yaw_joint",
+     "left_knee_joint", "left_ankle_pitch_joint", "left_ankle_roll_joint"]
+  - ["right_hip_pitch_joint", "right_hip_roll_joint", "right_hip_yaw_joint",
+     "right_knee_joint", "right_ankle_pitch_joint", "right_ankle_roll_joint"]
+fn_thresh: 5.0
+# gt_support: load-bearing label with hysteresis (drives gait_phase and
+# touchdown/liftoff events; gt_contact stays the raw fn > fn_thresh label).
+support_fn_on: 10.0
+support_fn_off: 3.0
+support_min_dwell_ms: 10.0
+imu_max_age_ms: 5.0
+flat_min_ncon: 4
+flat_fn_min: 20.0
+td_exclude_ms: 20.0
+lo_exclude_ms: 20.0
+thresholds:
+  e1_left: 0.5930107200
+  e1_right: 0.5805456833
+  e1_bi: 4.7123019725
+e1_bilateral_enabled: false
+alarm:
+  count: 5
+  window: 5
