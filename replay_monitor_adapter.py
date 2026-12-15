@@ -10,10 +10,8 @@ The input stream remains 1 kHz, while the monitor is scheduled at 100 Hz by
 default.  This matches the intended architecture: sensor ingestion is fast,
 monitor evaluation is slower.
 
-The current ver3.1 ``ResidualGenerator.step`` path is causal for the contact
-state and P3/P4/P5.  P1/P2/P6 batch scoring remains outside this script; see
-the README in this directory before treating the result as a complete alarm
-decision.
+The adapter now emits causal P1--P6 residuals.  It is still a residual/timing
+benchmark, not the final frozen score/alarm fusion executable.
 """
 
 from __future__ import annotations
@@ -90,7 +88,10 @@ def load_generator(root: Path) -> Any:
         try:
             from online_invariant_adapter import OnlineInvariantAdapter
         except ModuleNotFoundError:
-            from replay.online_invariant_adapter import OnlineInvariantAdapter
+            try:
+                from adapters.online_invariant_adapter import OnlineInvariantAdapter
+            except ModuleNotFoundError:
+                from replay.online_invariant_adapter import OnlineInvariantAdapter
         return OnlineInvariantAdapter(root=root)
     except Exception as exc:
         raise RuntimeError(
@@ -175,6 +176,10 @@ def main() -> None:
     p4 = np.full((indices.size, 3), np.nan, dtype=np.float64)
     p5 = np.full((indices.size, 2), np.nan, dtype=np.float64)
     p6 = np.full((indices.size, 6), np.nan, dtype=np.float64)
+    stage_ns = {
+        name: np.empty(indices.size, dtype=np.int64)
+        for name in ("base", "p1", "p2", "p6", "total")
+    }
 
     first_deadline_ns = time.perf_counter_ns()
     margin_ns = args.sleep_margin_us * 1000
@@ -217,9 +222,12 @@ def main() -> None:
         p4[row] = result["p4"]
         p5[row] = result["p5"]
         p6[row] = result["p6"]
+        for name in stage_ns:
+            stage_ns[name][row] = result["timing_ns"][name]
 
     positive_lateness = np.maximum(lateness_ns, 0)
     miss_mask = lateness_ns > 0
+    compute_over_deadline = compute_ns > int(round(args.deadline_ms * 1e6))
     summary = {
         "input": str(input_path),
         "root": str(root),
@@ -234,11 +242,21 @@ def main() -> None:
         "deadline_ms": args.deadline_ms,
         "deadline_miss_count": int(np.count_nonzero(miss_mask)),
         "deadline_miss_rate": float(np.mean(miss_mask)),
+        "compute_over_deadline_count": int(np.count_nonzero(compute_over_deadline)),
+        "compute_over_deadline_rate": float(np.mean(compute_over_deadline)),
         "compute_ms": {
             "p50": float(np.percentile(compute_ns, 50) / 1e6),
             "p95": float(np.percentile(compute_ns, 95) / 1e6),
             "p99": float(np.percentile(compute_ns, 99) / 1e6),
             "max": float(np.max(compute_ns) / 1e6),
+        },
+        "stage_compute_ms": {
+            name: {
+                "p50": float(np.percentile(values, 50) / 1e6),
+                "p95": float(np.percentile(values, 95) / 1e6),
+                "max": float(np.max(values) / 1e6),
+            }
+            for name, values in stage_ns.items()
         },
         "lateness_ms": {
             "p50": float(np.percentile(positive_lateness, 50) / 1e6),
