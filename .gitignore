@@ -1,0 +1,61 @@
+# Local/replay data (large generated inputs and runtime logs)
+data/
+
+# Local replay and simulator outputs
+replay/
+deploy/deploy_mujoco/test/
+*.tmp
+*.part
+*.bak
+
+# Generated model/training outputs (ours_ver3 has its own local .gitignore)
+ours_ver3/artifacts/
+ours_ver3/banks/
+ours_ver3/results/
+
+# Do not import nested repository metadata when this bundle is committed
+ours_ver3/.git/
+
+# Local Python environment
+.venv/
+venv/
+ENV/
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# macOS metadata
+.DS_Store
+
+# Runtime logs (including logs created outside data/)
+*.log
+
+# Local/editor files
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Local environment/configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Nested repositories / local Git metadata
+**/.git/
+
+# Test and type-checking caches
+.hypothesis/
+.tox/
+.nox/
+.pyre/
+.coverage
+coverage.xml
