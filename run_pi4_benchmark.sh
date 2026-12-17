@@ -10,13 +10,14 @@ INPUT_PATH="${1:-$BUNDLE_ROOT/data/robustness/demo_obstacle_clean.npz}"
 RUNS="${RUNS:-3}"
 MONITOR_HZ="${MONITOR_HZ:-100}"
 DEADLINE_MS="${DEADLINE_MS:-10}"
+IMPL="${IMPL:-fast}"
 OUTPUT_DIR="${OUTPUT_DIR:-$BUNDLE_ROOT/data/benchmark}"
 
 mkdir -p "$OUTPUT_DIR"
 
 echo "bundle_root=$BUNDLE_ROOT"
 echo "input=$INPUT_PATH"
-echo "runs=$RUNS monitor_hz=$MONITOR_HZ deadline_ms=$DEADLINE_MS"
+echo "runs=$RUNS monitor_hz=$MONITOR_HZ deadline_ms=$DEADLINE_MS impl=$IMPL"
 echo "--- system ---"
 uname -a
 command -v python3
@@ -56,6 +57,7 @@ for run in $(seq 1 "$RUNS"); do
     --realtime \
     --monitor-hz "$MONITOR_HZ" \
     --deadline-ms "$DEADLINE_MS" \
+    --impl "$IMPL" \
     --output "$output" \
     > "$log" 2>&1
   status=$?
@@ -78,6 +80,7 @@ with open(path) as handle:
 stage = x.get("stage_compute_ms", {})
 print(
     path,
+    "impl=", x.get("impl", "reference"),
     "miss_rate=", x.get("deadline_miss_rate"),
     "compute_p50_ms=", x.get("compute_ms", {}).get("p50"),
     "compute_p95_ms=", x.get("compute_ms", {}).get("p95"),

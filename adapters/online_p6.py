@@ -9,7 +9,13 @@ import numpy as np
 
 from ours.ours_ver3.model.math3d import quat_to_matrix
 from ours.ours_ver3.model.robot import RobotModel
-from adapters.shared_mujoco import SharedMujocoEvaluation
+try:
+    from shared_mujoco import SharedMujocoEvaluation
+except ModuleNotFoundError:
+    try:
+        from adapters.shared_mujoco import SharedMujocoEvaluation
+    except ModuleNotFoundError:
+        from replay.shared_mujoco import SharedMujocoEvaluation
 
 
 class OnlineP6:

@@ -72,6 +72,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--sleep-margin-us", type=int, default=100)
     parser.add_argument("--duration", type=float)
     parser.add_argument("--stride", type=int, default=1)
+    parser.add_argument(
+        "--impl", choices=("fast", "reference"), default="fast",
+        help="fast: kinematics-only MuJoCo stages (adapters/fast_pipeline.py, "
+             "verified equal by verify_fast_pipeline.py); reference: previous "
+             "full mj_forward path",
+    )
     return parser.parse_args()
 
 
@@ -82,8 +88,14 @@ def locate_root(requested: Path | None) -> Path:
             if requested is not None else PI4_BUNDLE_ROOT)
 
 
-def load_generator(root: Path) -> Any:
+def load_generator(root: Path, impl: str = "fast") -> Any:
     sys.path.insert(0, str(root))
+    if impl == "fast":
+        try:
+            from fast_pipeline import FastOnlineInvariantAdapter
+        except ModuleNotFoundError:
+            from adapters.fast_pipeline import FastOnlineInvariantAdapter
+        return FastOnlineInvariantAdapter(root=root)
     try:
         try:
             from online_invariant_adapter import OnlineInvariantAdapter
@@ -162,7 +174,7 @@ def main() -> None:
         metadata = json.loads(str(data["metadata_json"].item())) if "metadata_json" in data.files else {}
 
     metadata["simulation_dt"] = 1.0 / args.monitor_hz * args.stride
-    generator = load_generator(root)
+    generator = load_generator(root, args.impl)
     generator.reset(metadata)
 
     relative_time = selected_time - selected_time[0]
@@ -239,6 +251,7 @@ def main() -> None:
         "monitor_period_ms": float(metadata["simulation_dt"] * 1000.0),
         "realtime": bool(args.realtime),
         "stride": args.stride,
+        "impl": args.impl,
         "deadline_ms": args.deadline_ms,
         "deadline_miss_count": int(np.count_nonzero(miss_mask)),
         "deadline_miss_rate": float(np.mean(miss_mask)),

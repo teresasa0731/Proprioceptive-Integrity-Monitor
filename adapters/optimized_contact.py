@@ -15,14 +15,6 @@ import numpy as np
 from deploy.deploy_mujoco.detectors.support_estimators import GrfTauEstimator
 from ours.ours_ver3.contact.features import ContactFeatureExtractor
 
-try:
-    from native_grf_tau import pack_wrench_system as _native_pack_wrench_system
-except ImportError:
-    try:
-        from adapters.native_grf_tau import pack_wrench_system as _native_pack_wrench_system
-    except ImportError:
-        _native_pack_wrench_system = None
-
 
 class OptimizedGrfTauEstimator(GrfTauEstimator):
     """Frozen GRF/tau estimator with persistent state/Jacobian workspaces."""
@@ -48,14 +40,6 @@ class OptimizedGrfTauEstimator(GrfTauEstimator):
             self.geom_tilt = np.empty(2, dtype=np.float64)
             self.rot_ws = np.empty(9, dtype=np.float64)
             self.quat_pelvis = np.empty(4, dtype=np.float64)
-            self.native_dofs = [
-                np.ascontiguousarray(values, dtype=np.int32)
-                for values in self.leg_dof_indices
-            ]
-            self.native_log_indices = [
-                np.ascontiguousarray(values, dtype=np.int32)
-                for values in self.leg_log_indices
-            ]
             self._workspace_ready = True
 
     def _set_state(self, observed, with_joint_velocity=False,
@@ -109,23 +93,11 @@ class OptimizedGrfTauEstimator(GrfTauEstimator):
             # Fill the fixed 6x6 system element-wise.  Advanced indexing such
             # as jacp[:, dofs].T and tau[indices] creates temporary arrays on
             # every tick; the values and ordering remain identical here.
-            if _native_pack_wrench_system is not None:
-                _native_pack_wrench_system(
-                    self.jacp,
-                    self.jacr,
-                    self.native_dofs[foot],
-                    self.native_log_indices[foot],
-                    tau,
-                    self.data.qfrc_bias,
-                    self.transform,
-                    self.rhs,
-                )
-            else:
-                for column, dof in enumerate(dofs):
-                    self.transform[column, :3] = self.jacp[:, dof]
-                    self.transform[column, 3:] = self.jacr[:, dof]
-                for row, log_index in enumerate(self.leg_log_indices[foot]):
-                    self.rhs[row] = self.data.qfrc_bias[dofs[row]] - tau[log_index]
+            for column, dof in enumerate(dofs):
+                self.transform[column, :3] = self.jacp[:, dof]
+                self.transform[column, 3:] = self.jacr[:, dof]
+            for row, log_index in enumerate(self.leg_log_indices[foot]):
+                self.rhs[row] = self.data.qfrc_bias[dofs[row]] - tau[log_index]
             self.wrench[foot] = np.linalg.lstsq(self.transform, self.rhs, rcond=1e-6)[0]
         raw_score = self.wrench[:, 2]
         self.filtered += self.alpha * (raw_score - self.filtered)

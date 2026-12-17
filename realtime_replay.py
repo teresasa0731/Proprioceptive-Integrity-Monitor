@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""
-Replay a logged NPZ stream at 1 kHz with an optional 400 Hz IMU stream.
+"""Replay a logged NPZ stream at 1 kHz with an optional 400 Hz IMU stream.
+
+This is intentionally independent of PyTorch and MuJoCo.  It replays the
+already-recorded sensor/control packets and measures whether a Raspberry Pi
+can consume them on schedule.  It does not rerun the policy or apply an
+injection JSON; an injected NPZ is already the result of that injection.
 """
 
 from __future__ import annotations
@@ -95,6 +99,7 @@ def main() -> None:
         if "imu_updated" in data:
             imu_mask = np.asarray(data["imu_updated"][:sample_count], dtype=bool)
         else:
+            # Fallback for older logs: rational accumulator for 400/1000 Hz.
             imu_mask = np.zeros(sample_count, dtype=bool)
             accumulator = 0.0
             for index in range(sample_count):
@@ -103,6 +108,8 @@ def main() -> None:
                     accumulator -= args.physics_hz
                     imu_mask[index] = True
 
+        # Touch the principal arrays once before timing to avoid measuring
+        # first-access page faults as part of the steady-state loop.
         fields = [
             name for name in (
                 "observed_q", "observed_dq", "observed_tau",
@@ -111,7 +118,9 @@ def main() -> None:
                 "anomaly_active", "anomaly_channel", "anomaly_type",
             ) if name in data
         ]
-
+        # NPZ is a compressed archive.  Indexing data[name] inside the timing
+        # loop would decompress the member repeatedly and completely distort
+        # the realtime benchmark, so materialize each stream once here.
         for name in fields:
             arrays[name] = np.asarray(data[name][:sample_count])
 
@@ -137,6 +146,8 @@ def main() -> None:
                         # final sleep on Linux while keeping most CPU idle.
                         pass
 
+            # This is the consumer boundary.  Accessing the arrays represents
+            # handing the packet to the realtime monitor/logger.
             for name in fields:
                 value = arrays[name][index]
                 if np.asarray(value).size:
@@ -183,7 +194,6 @@ def main() -> None:
             "fields_touched": fields,
         }
 
-    output = args.output or (Path.cwd() / f"{args.input.stem}.replay.summary.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
