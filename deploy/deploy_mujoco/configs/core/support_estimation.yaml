@@ -1,0 +1,61 @@
+nominal_xml_path: "{LEGGED_GYM_ROOT_DIR}/resources/robots/g1_description/scene.xml"
+invariant1_config_path: "{LEGGED_GYM_ROOT_DIR}/deploy/deploy_mujoco/configs/core/invariant1.yaml"
+
+kin_tau:
+  h_thr_m: 0.002
+  tau_on_nm: 8.0
+  tau_off_nm: 5.0
+  min_dwell_ms: 10.0
+  tilt_thr_deg: 8.0
+  flat_thr_m: 0.001
+
+grf_tau:
+  fn_on_n: 100.0
+  fn_off_n: 40.0
+  min_dwell_ms: 10.0
+  lowpass_cutoff_hz: 30.0
+  tilt_thr_deg: 8.0
+  flat_thr_m: 0.001
+
+footvel:
+  velocity_scale: 2.0
+  speed_on_mps: 0.12
+  speed_off_mps: 0.20
+  min_dwell_ms: 10.0
+  tilt_thr_deg: 8.0
+  flat_thr_m: 0.001
+
+fsr_sim:
+  seed: 0
+  noise_sigma_n: 3.0
+  lag_ms: 5.0
+  quantization_n: 1.0
+  delay_ms: 2.0
+  fn_on_n: 10.0
+  fn_off_n: 3.0
+  min_dwell_ms: 10.0
+
+fsr4_sim:
+  seed: 0
+  point_noise_sigma_n: 1.0
+  lag_ms: 5.0
+  quantization_n: 1.0
+  delay_ms: 2.0
+  fn_on_n: 10.0
+  fn_off_n: 3.0
+  support_min_dwell_ms: 10.0
+  point_force_min_n: 5.0
+  min_load_fraction: 0.10
+  flat_min_dwell_ms: 20.0
+
+coverage_monitor:
+  window_ms: 2000.0
+  minimum_expected_ratio: 0.35
+  max_continuous_closed_ms: 1200.0
+  expected_any_flat:
+    forward: 0.27219
+    accelerating: 0.30600
+    decelerating: 0.32570
+    turning: 0.19180
+    turning_in_place: 0.57515
+    stepping_in_place: 0.58657

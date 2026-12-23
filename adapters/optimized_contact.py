@@ -13,7 +13,7 @@ import mujoco
 import numpy as np
 
 from deploy.deploy_mujoco.detectors.support_estimators import GrfTauEstimator
-from ours.ours_ver3.contact.features import ContactFeatureExtractor
+from ours.ours_ver3_2.contact.features import ContactFeatureExtractor
 
 
 class OptimizedGrfTauEstimator(GrfTauEstimator):

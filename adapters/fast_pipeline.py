@@ -18,8 +18,9 @@ Every quantity the relations read comes from the position/velocity stages:
 
 This module calls only those stages.  It also
 
-* evaluates the two P5 hypotheses from one shared mass matrix / bias pass
-  (both RobotModel copies always held bit-identical qpos/qvel/base velocity);
+* evaluates the two P5 hypotheses from one shared mass matrix; since ver3.2
+  each hypothesis keeps its own P5 window (base velocity, qfrc_bias), because
+  the reference resets the two hypothesis windows independently;
 * lets P6 reuse the P3/P4 foot Jacobians (a Jacobian does not depend on
   qvel, so zeroing the base gyro needs no new forward pass).
 
@@ -35,10 +36,10 @@ from typing import Any
 import mujoco
 import numpy as np
 
-from ours.ours_ver3.contact.hsmm import CoupledContactHSMM
-from ours.ours_ver3.model.math3d import quat_to_matrix
-from ours.ours_ver3.model.robot import RobotModel
-from ours.ours_ver3.pipeline.build_residuals import (
+from ours.ours_ver3_2.contact.hsmm import CoupledContactHSMM
+from ours.ours_ver3_2.model.math3d import quat_to_matrix
+from ours.ours_ver3_2.model.robot import RobotModel
+from ours.ours_ver3_2.pipeline.build_residuals import (
     MODE_LOADED,
     UNIQUE_LOADED,
     load_contact_model,
@@ -189,8 +190,35 @@ class FastSharedKinematics:
 # --------------------------------------------------------------------------
 # P5: two hypotheses, one dynamics pass
 # --------------------------------------------------------------------------
+class _HypothesisWindow:
+    """Per-hypothesis P5 window state (mirrors one ver3.2 RobotModel)."""
+
+    def __init__(self):
+        self.base_velocity = np.zeros(3)
+        self.last_mass = None
+        self.last_imu = None
+        self.last_momentum = [None, None]
+        self.momentum_integral = [np.zeros(6), np.zeros(6)]
+        self.qvel = None
+        self.bias = None
+
+    def reset_window(self) -> None:
+        # Same as ours_ver3_2.model.robot.RobotModel._reset_window.
+        self.base_velocity[:] = 0.0
+        self.last_mass = None
+        self.last_imu = None
+        self.last_momentum = [None, None]
+        self.momentum_integral = [np.zeros(6), np.zeros(6)]
+
+
 class SharedMomentum:
-    """Equivalent to two RobotModel.momentum() calls with shared M and bias."""
+    """Equivalent to the two ver3.2 RobotModel.momentum() calls (window semantics).
+
+    ver3.2 resets each hypothesis window independently, so the two hypotheses
+    no longer share a base velocity.  The mass matrix depends only on q and
+    the quaternion and is still computed once per tick; qvel, qfrc_bias and
+    the window state are kept per hypothesis.
+    """
 
     def __init__(self):
         self.robot = RobotModel()
@@ -200,56 +228,94 @@ class SharedMomentum:
         r.reset(metadata)
         nv = r.model.nv
         self.mass = np.empty((nv, nv), dtype=np.float64, order="C")
-        self.mdot = np.zeros((nv, nv), dtype=np.float64)
-        self.last_mass = None
-        self.last_momentum = [[None, None], [None, None]]
-        self.momentum_integral = [[None, None], [None, None]]
+        self.windows = [_HypothesisWindow(), _HypothesisWindow()]
+        self.previous_hold = None
+        self.swing_start = np.full(2, np.nan)
 
-    def update(self, obs: dict[str, Any]) -> None:
+    def update(self, obs: dict[str, Any], hold, hypotheses) -> None:
+        """Advance both hypothesis windows by one tick.
+
+        ``hold`` is the MAP-loaded vector; ``hypotheses`` lists the
+        hypothesis-loaded vectors in slot order (UNIQUE_LOADED[0], [2]).
+        """
         r = self.robot
         d = r.data
+        hold = np.asarray(hold, bool)
+        now = float(obs["time"])
+        # Transition handling is identical for both hypothesis robots in the
+        # reference (same hold sequence), and resets both windows.
+        if self.previous_hold is None:
+            self.previous_hold = hold.copy()
+        for leg in range(2):
+            if self.previous_hold[leg] and not hold[leg]:
+                self.swing_start[leg] = now
+                for w in self.windows:
+                    w.reset_window()
+            elif (not self.previous_hold[leg]) and hold[leg]:
+                self.swing_start[leg] = np.nan
+                for w in self.windows:
+                    w.reset_window()
+        self.previous_hold = hold.copy()
+        for w, hyp in zip(self.windows, hypotheses):
+            active = np.flatnonzero(~np.asarray(hyp, bool))
+            if len(active) and hold[active[0]]:
+                w.reset_window()
+
+        # Positions and mass: shared (independent of qvel).
         d.qpos[:] = 0.0
         d.qpos[3:7] = np.asarray(obs["can.quaternion"], float)
         d.qpos[r.log_to_qpos] = np.asarray(obs["txpdo.q"], float)
-        d.qvel[:] = 0.0
-        d.qvel[:3] = r.base_velocity
-        d.qvel[3:6] = np.asarray(obs["can.gyro"], float)
-        d.qvel[r.log_to_dof] = np.asarray(obs["txpdo.dq"], float)
-        r.update_base_velocity(obs)
         forward_positions(r.model, d)
         _MAKE_M(r.model, d)
-        forward_bias(r.model, d)
         full_mass(r.model, d, self.mass)
-        if self.last_mass is None:
-            self.mdot.fill(0.0)
-        else:
-            np.divide(self.mass - self.last_mass, r.dt, out=self.mdot)
-        self.last_mass = self.mass.copy()
-        self.tau = np.asarray(obs["txpdo.tau"], float)
 
-    def residual(self, slot: int, touchdown, hold, hypothesis_loaded) -> np.ndarray:
+        stamp = float(obs["can.timestamp"])
+        dt_imu = float(obs.get("dt_imu", 0.0))
+        updated = bool(obs["can.updated"])
+        if updated:
+            acceleration = quat_to_matrix(obs["can.quaternion"]) @ np.asarray(obs["can.specific_force"], float)
+            acceleration = acceleration + np.asarray((0.0, 0.0, -9.81))
+        gyro = np.asarray(obs["can.gyro"], float)
+        dq = np.asarray(obs["txpdo.dq"], float)
+        for w in self.windows:
+            dt = dt_imu if w.last_imu is not None else 0.0
+            w.last_imu = stamp
+            if updated:
+                w.base_velocity += acceleration * max(dt, 0.0)
+            d.qvel[:] = 0.0
+            d.qvel[:3] = w.base_velocity
+            d.qvel[3:6] = gyro
+            d.qvel[r.log_to_dof] = dq
+            forward_bias(r.model, d)
+            w.qvel = d.qvel.copy()
+            w.bias = d.qfrc_bias.copy()
+        self.tau = np.asarray(obs["txpdo.tau"], float)
+        self.now = now
+        self.dt_imu = dt_imu
+
+    def residual(self, slot: int, hold, hypothesis_loaded) -> np.ndarray:
         r = self.robot
-        d = r.data
-        last = self.last_momentum[slot]
-        integral = self.momentum_integral[slot]
+        w = self.windows[slot]
+        hold = np.asarray(hold, bool)
+        hypothesis_loaded = np.asarray(hypothesis_loaded, bool)
+        mass = self.mass
+        dt = max(self.dt_imu, np.finfo(float).eps)
+        mdot = np.zeros_like(mass) if w.last_mass is None else (mass - w.last_mass) / dt
+        w.last_mass = mass.copy()
         out = np.full(2, np.nan)
         for leg in range(2):
             dof = r.leg_dof[leg]
             log = r.leg_log[leg]
-            p = self.mass[dof] @ d.qvel
-            if touchdown[leg]:
-                last[leg] = p.copy(); integral[leg] = np.zeros(6); continue
-            if hold[leg]:
-                if last[leg] is None:
-                    last[leg] = p.copy(); integral[leg] = np.zeros(6)
-                continue
-            if hypothesis_loaded[leg]:
-                last[leg] = p.copy(); integral[leg] = np.zeros(6); continue
-            if last[leg] is None:
-                last[leg] = p.copy(); integral[leg] = np.zeros(6); continue
-            integrand = self.tau[log] + self.mdot[dof] @ d.qvel - d.qfrc_bias[dof]
-            integral[leg] += r.dt * integrand
-            out[leg] = np.linalg.norm(p - last[leg] - integral[leg])
+            p = mass[dof] @ w.qvel
+            if hypothesis_loaded[leg] or hold[leg] or not np.isfinite(self.swing_start[leg]):
+                w.last_momentum[leg] = p.copy(); w.momentum_integral[leg] = np.zeros(6); continue
+            if self.now - float(self.swing_start[leg]) <= 0.1 + 1e-12:
+                w.last_momentum[leg] = p.copy(); w.momentum_integral[leg] = np.zeros(6); continue
+            if w.last_momentum[leg] is None:
+                w.last_momentum[leg] = p.copy(); w.momentum_integral[leg] = np.zeros(6); continue
+            integrand = self.tau[log] + mdot[dof] @ w.qvel - w.bias[dof]
+            w.momentum_integral[leg] += self.dt_imu * integrand
+            out[leg] = np.linalg.norm(p - w.last_momentum[leg] - w.momentum_integral[leg])
         return out
 
 
@@ -275,8 +341,15 @@ class FastOnlineBaseEvaluator:
         self.momentum.reset(metadata)
         self.previous_loaded = None
         self.exclude_until = np.full(2, -np.inf)
+        self.previous_imu = None
 
     def step(self, obs: dict[str, Any]) -> dict[str, Any]:
+        # ver3.2: IMU timestamp delta between monitor ticks (as in
+        # ours_ver3_2.pipeline.build_residuals.ResidualGenerator.step).
+        obs = dict(obs)
+        stamp = float(obs["can.timestamp"])
+        obs["dt_imu"] = 0.0 if self.previous_imu is None else max(stamp - self.previous_imu, 0.0)
+        self.previous_imu = stamp
         observed = {
             "observed_q": np.asarray(obs["txpdo.q"], float),
             "observed_dq": np.asarray(obs["txpdo.dq"], float),
@@ -302,10 +375,10 @@ class FastOnlineBaseEvaluator:
 
         collapsed = np.asarray((mode[0], mode[1] + mode[3], mode[2]))
         candidate = np.full((3, 2), np.nan)
-        self.momentum.update(obs)
+        self.momentum.update(obs, loaded, (UNIQUE_LOADED[0], UNIQUE_LOADED[2]))
         for slot, hypothesis in enumerate((0, 2)):
             candidate[hypothesis] = self.momentum.residual(
-                slot, touchdown, loaded, UNIQUE_LOADED[hypothesis]
+                slot, loaded, UNIQUE_LOADED[hypothesis]
             )
         eligibility = (~UNIQUE_LOADED).astype(float)
         weights = collapsed[:, None] * eligibility

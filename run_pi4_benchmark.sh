@@ -36,11 +36,12 @@ if [ -r /sys/class/thermal/thermal_zone0/temp ]; then
   echo "temperature_c=$(awk "BEGIN {printf \"%.1f\\n\", $temp_raw/1000}")"
 fi
 
-if command -v taskset >/dev/null 2>&1; then
+CPU_CORE="${CPU_CORE:-3}"
+if taskset -c "$CPU_CORE" true >/dev/null 2>&1; then
   # Keep the benchmark on one core when possible. This is an observation aid,
   # not a realtime guarantee.
-  CPU_PREFIX=(taskset -c 3)
-  echo "cpu_affinity=core3"
+  CPU_PREFIX=(taskset -c "$CPU_CORE")
+  echo "cpu_affinity=core$CPU_CORE"
 else
   CPU_PREFIX=()
   echo "cpu_affinity=default"
@@ -51,7 +52,7 @@ for run in $(seq 1 "$RUNS"); do
   output="$OUTPUT_DIR/monitor_run_${run}.summary.json"
   log="$OUTPUT_DIR/monitor_run_${run}.stdout.log"
   echo "run=$run output=$output"
-  PYTHONHASHSEED=0 "${CPU_PREFIX[@]}" python3 "$BUNDLE_ROOT/replay_monitor_adapter.py" \
+  PYTHONHASHSEED=0 ${CPU_PREFIX[@]+"${CPU_PREFIX[@]}"} python3 "$BUNDLE_ROOT/replay_monitor_adapter.py" \
     "$INPUT_PATH" \
     --repo-root "$BUNDLE_ROOT" \
     --realtime \
@@ -89,7 +90,13 @@ print(
     "base_p50_ms=", stage.get("base", {}).get("p50"),
     "base_p95_ms=", stage.get("base", {}).get("p95"),
     "lateness_p95_ms=", x.get("lateness_ms", {}).get("p95"),
+    "score_p50_ms=", stage.get("score", {}).get("p50"),
+    "alarm_p50_ms=", stage.get("alarm", {}).get("p50"),
 )
+alarms = x.get("alarms", {})
+print("  alarms=", alarms.get("event_count"),
+      [(e["time_s"], e["top_relation"]) for e in alarms.get("events", [])])
+print("  evaluation=", x.get("evaluation"))
 PY
 done
 

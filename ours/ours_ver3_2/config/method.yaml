@@ -1,0 +1,19 @@
+version: "3.1"
+data:
+  fit: Normal-Train
+  calibrate: Normal-Calibration
+  report: Normal-Test
+relations:
+  p1: {window_s: 0.1}
+  p2: {window_s: 0.5}
+  p5: {touchdown_reset: true, transition_exclusion_s: 0.1}
+  p6: {window_s: 0.1, minimum_contact_posterior: 0.1}
+temporal:
+  ewma_half_life_s: 0.25
+  ewma_relations: [P3, P4, P5]
+decision:
+  persistence_count: 5
+  persistence_window: 5
+  refractory_s: 1.0
+  primary_budget_events_per_hour: 3.0
+  secondary_budget_events_per_hour: 6.0

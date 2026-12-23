@@ -1,0 +1,16 @@
+{
+  "schema": 3,
+  "version": "ours_ver3.2",
+  "frozen_files": {
+    "artifacts/FIT_AUDIT.json": "ea6e6769daff66149e2094b05763a6608aef70b15398c3e16ca14576bb1a63c3",
+    "artifacts/contact_model.npz": "5e939b7c5ae79160648eee9b3003cf9be915dfc6e735fe34ed6ea210c54eabfb",
+    "artifacts/physical_model.pkl": "3c5b760d63d3c6f930d17f101ddb9db7c78106f164174848db531f92719b3713",
+    "artifacts/soft_model.pkl": "04a4d184742c57d61b1ef1a35d3b625010a56555800091913ddb281e4fb93de2",
+    "artifacts/tail_model.pkl": "b953f47f7f4cc111bca0917749a2fd14e638ac21d6f7f12bd6bd4eb003caead6",
+    "artifacts/thresholds.json": "e6af08e009335df3250a0b757e7b78010c4d9b6be97227d2c96cb1b26297ab4c",
+    "artifacts/calibration_top20_contributors.json": "7674954154881f6f1bd41d898e0fa2479e1ec985855a2ff1d3a2f78c766bd220"
+  },
+  "threshold": 10.295896368426012,
+  "calibration_events": 11,
+  "equivalence_seeds": [4200, 4201, 4202]
+}

@@ -51,7 +51,10 @@ for spec in "$@"; do
   mkdir -p "$output_dir"
   echo
   echo "===== dataset=$label input=$input ====="
-  OUTPUT_DIR="$output_dir" bash "$BENCHMARK_SCRIPT" "$input"
+  OUTPUT_DIR="$output_dir" bash "$BENCHMARK_SCRIPT" "$input" || {
+    echo "benchmark failed for $label" >&2
+    exit 1
+  }
 done
 
 echo

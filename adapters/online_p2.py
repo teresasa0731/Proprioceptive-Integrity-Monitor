@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from ours.ours_ver3.model.math3d import (
+from ours.ours_ver3_2.model.math3d import (
     quat_exp, quat_inverse, quat_log, quat_multiply,
 )
 
@@ -40,6 +40,10 @@ class OnlineP2:
         quaternion = np.asarray(obs["can.quaternion"], dtype=float).copy()
         quaternion /= max(float(np.linalg.norm(quaternion)), 1e-15)
         gyro = np.asarray(obs["can.gyro"], dtype=float)
+        # Frozen relation: a repeated or backward IMU stamp starts a new segment.
+        if self.count and now <= self.times[self._physical(self.size - 1)]:
+            self.count = 0
+            self.previous_gyro = None
         if self.previous_quaternion is not None:
             if float(self.previous_quaternion @ quaternion) < 0:
                 quaternion = -quaternion

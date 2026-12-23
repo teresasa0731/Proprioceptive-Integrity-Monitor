@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.npz
+*.h5
+*.hdf5
+banks/
+results/
+**/banks/
+**/results/
+
+# Frozen artifacts stay outside Git; checks/frozen_hashes.json is authoritative.
+artifacts/

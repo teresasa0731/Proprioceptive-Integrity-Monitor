@@ -7,8 +7,8 @@ from typing import Any
 import mujoco
 import numpy as np
 
-from ours.ours_ver3.model.math3d import quat_to_matrix
-from ours.ours_ver3.model.robot import RobotModel
+from ours.ours_ver3_2.model.math3d import quat_to_matrix
+from ours.ours_ver3_2.model.robot import RobotModel
 try:
     from shared_mujoco import SharedMujocoEvaluation
 except ModuleNotFoundError:

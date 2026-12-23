@@ -1,7 +1,7 @@
 """Optimized online P3/P4/P5 base path for the Pi4 architecture test.
 
-This is deliberately outside ``ours/ours_ver3``.  Contact extraction and the
-HSMM use the frozen ver3.1 implementations.  The kinematics portion is
+This is deliberately outside ``ours/ours_ver3_2``.  Contact extraction and the
+HSMM use the frozen ver3.2 implementations (ver3.2 = ver3.1 + P5 window fix).  The kinematics portion is
 written here only to share one MuJoCo Jacobian evaluation between P3 and P4.
 """
 
@@ -12,10 +12,10 @@ from typing import Any
 
 import numpy as np
 
-from ours.ours_ver3.contact.hsmm import CoupledContactHSMM
-from ours.ours_ver3.model.robot import RobotModel
-from ours.ours_ver3.relations.p5_swing_momentum import residual as p5_residual
-from ours.ours_ver3.pipeline.build_residuals import (
+from ours.ours_ver3_2.contact.hsmm import CoupledContactHSMM
+from ours.ours_ver3_2.model.robot import RobotModel
+from ours.ours_ver3_2.relations.p5_swing_momentum import residual as p5_residual
+from ours.ours_ver3_2.pipeline.build_residuals import (
     MODE_LOADED,
     UNIQUE_LOADED,
     load_contact_model,
@@ -59,8 +59,15 @@ class OnlineBaseEvaluator:
             robot.reset(metadata)
         self.previous_loaded = None
         self.exclude_until = np.full(2, -np.inf)
+        self.previous_imu = None
 
     def step(self, obs: dict[str, Any]) -> dict[str, Any]:
+        # ver3.2: P5 consumes the IMU timestamp delta between monitor ticks,
+        # computed exactly as in ours_ver3_2.pipeline.build_residuals.
+        obs = dict(obs)
+        stamp = float(obs["can.timestamp"])
+        obs["dt_imu"] = 0.0 if self.previous_imu is None else max(stamp - self.previous_imu, 0.0)
+        self.previous_imu = stamp
         observed = {
             "observed_q": np.asarray(obs["txpdo.q"], float),
             "observed_dq": np.asarray(obs["txpdo.dq"], float),

@@ -24,7 +24,8 @@ class OnlineP1:
         self.current_cumulative = np.zeros(12, dtype=float)
 
     def step(self, obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]:
-        now = float(obs["time"])
+        # The frozen relation integrates on the joint-bus timestamp.
+        now = float(obs.get("txpdo.timestamp", obs["time"]))
         q_now = np.asarray(obs["txpdo.q"], dtype=float)
         dq_now = np.asarray(obs["txpdo.dq"], dtype=float)
         if self.previous_dq is not None:
